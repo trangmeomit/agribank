@@ -183,3 +183,55 @@ if uploaded_file is not None:
 
 else:
     st.info("Vui lòng tải lên file Excel để bắt đầu phân tích.")
+# --- Chức năng 6: Khung Chat Trò chuyện với AI ---
+st.markdown("---")
+st.header("💬 Trò chuyện cùng Trợ lý AI")
+
+# Lưu lịch sử hội thoại (dùng session_state để lưu trên trình duyệt)
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+# Hiển thị lịch sử trò chuyện
+for message in st.session_state.chat_history:
+    role, content = message
+    if role == "user":
+        st.chat_message("user").markdown(f"**Bạn:** {content}")
+    else:
+        st.chat_message("assistant").markdown(f"**AI:** {content}")
+
+# Ô nhập liệu người dùng
+user_input = st.chat_input("Nhập câu hỏi hoặc yêu cầu của bạn tại đây...")
+
+if user_input:
+    # Hiển thị tin nhắn người dùng
+    st.chat_message("user").markdown(f"**Bạn:** {user_input}")
+    st.session_state.chat_history.append(("user", user_input))
+    
+    api_key = st.secrets.get("GEMINI_API_KEY")
+    if not api_key:
+        ai_reply = "Lỗi: Không tìm thấy GEMINI_API_KEY. Vui lòng cấu hình trong Streamlit Secrets."
+    else:
+        try:
+            client = genai.Client(api_key=api_key)
+            model_name = 'gemini-2.5-flash'
+
+            prompt = f"""
+            Bạn là ChatGPT, trợ lý AI tài chính thân thiện và hiểu biết.
+            Hãy trả lời ngắn gọn, tự nhiên và chính xác cho người dùng. 
+            Câu hỏi: {user_input}
+            """
+
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt
+            )
+            ai_reply = response.text
+
+        except APIError as e:
+            ai_reply = f"Lỗi API: {e}"
+        except Exception as e:
+            ai_reply = f"Lỗi không xác định: {e}"
+
+    # Hiển thị phản hồi từ AI
+    st.chat_message("assistant").markdown(f"**AI:** {ai_reply}")
+    st.session_state.chat_history.append(("assistant", ai_reply))
